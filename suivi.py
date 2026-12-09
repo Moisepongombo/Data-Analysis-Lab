@@ -47,7 +47,18 @@ def quantiles(modele, valeurs, horizon):
     return resultat[0][0].cpu().tolist()
 
 
-def actualiser(sortie, adaptateur, frais):
+def ajouter_vqc(bilan, prix, dossier, maintenant=None):
+    """Ajoute le score du VQC expérimental (optionnel). Toute panne est consignée sans interrompre la collecte."""
+    try:
+        from vqc_cuivre.modele import ModeleCuivre
+
+        res = ModeleCuivre.charger(Path(dossier)).predire(prix, pd.Timestamp(maintenant) if maintenant is not None else None)
+        bilan["vqc_cuivre"] = res
+    except Exception as erreur:
+        bilan["erreurs"]["vqc"] = f"{type(erreur).__name__}: {erreur}"
+
+
+def actualiser(sortie, adaptateur, frais, vqc=None):
     from chronos import Chronos2Pipeline
 
     maintenant = datetime.now(ZoneInfo("America/Toronto"))
@@ -102,6 +113,8 @@ def actualiser(sortie, adaptateur, frais):
         date = prix.index[-1].date()
         bilan["marche"] = {"instrument": ACTIF, "cloture": dernier, "seance": str(date),
                           "source": "https://finance.yahoo.com/quote/HG=F/history/"}
+        if vqc is not None:
+            ajouter_vqc(bilan, prix, vqc)
         if maintenant.weekday() == 2:
             bas, mediane, haut = quantiles(base, prix.tail(128), HORIZON)[-1]
             decision = signal(dernier, bas, haut, frais)
@@ -135,7 +148,8 @@ if __name__ == "__main__":
     cli.add_argument("--sortie", type=Path, default=Path("journal"))
     cli.add_argument("--adaptateur-indpro", type=Path)
     cli.add_argument("--frais", type=float, default=0.002)
+    cli.add_argument("--vqc", type=Path, help="dossier d'un modèle VQC expérimental (vqc_cuivre) ; absent = inchangé")
     args = cli.parse_args()
     if not 0 <= args.frais < 1:
         cli.error("--frais doit être compris entre 0 et 1.")
-    actualiser(args.sortie, args.adaptateur_indpro, args.frais)
+    actualiser(args.sortie, args.adaptateur_indpro, args.frais, args.vqc)

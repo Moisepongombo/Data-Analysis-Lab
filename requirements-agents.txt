@@ -1,0 +1,5 @@
+anthropic>=0.40
+numpy
+pandas
+scikit-learn
+yfinance>=0.2.65,<2

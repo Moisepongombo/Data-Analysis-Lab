@@ -1,0 +1,6 @@
+
+# VQC expérimental
+resultats_vqc/
+rap*/
+__pycache__/
+.pytest_cache/
