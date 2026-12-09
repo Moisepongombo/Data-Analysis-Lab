@@ -1,0 +1,7 @@
+# Dépendances OPTIONNELLES du module vqc_cuivre (le suivi quotidien n'en a pas besoin)
+pennylane>=0.38
+numpy
+pandas
+scikit-learn
+pytest
+# --chronos (référence « modèle actuel ») : chronos-forecasting + torch, voir requirements.txt
